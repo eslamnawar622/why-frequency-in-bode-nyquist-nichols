@@ -1,0 +1,504 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>محاكي قيادة وتوجيه السيارة</title>
+<style>
+:root{--bg:#f1f6fc;--card:#fff;--ink:#172a40;--muted:#657990;--line:#dce6f0;--blue:#168bd5;--green:#159b70;--red:#d84d58;--shadow:0 8px 25px #29466312}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(135deg,#f7faff,#eaf2fa);font-family:Tahoma,Arial,sans-serif;color:var(--ink);line-height:1.5}
+.wrap{max-width:1580px;margin:auto;padding:20px}header{display:flex;justify-content:space-between;align-items:center;gap:14px;margin-bottom:15px}
+h1{font-size:clamp(23px,2.5vw,33px);margin:0 0 4px}.sub{font-size:14px;color:var(--muted)}
+.pill{white-space:nowrap;background:#e5f3ff;border:1px solid #c8e5f8;color:#176ba5;border-radius:30px;padding:7px 12px;font-size:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:17px;padding:15px;box-shadow:var(--shadow);min-width:0}
+h2{font-size:16px;margin:0}
+.controls{margin-bottom:13px}.controlgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:15px;align-items:center}
+.modebuttons{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+button{font:inherit;font-size:13px;border:1px solid var(--line);border-radius:10px;padding:9px 12px;background:#f5f8fc;color:var(--ink);cursor:pointer}
+button:hover{border-color:#83c7ef}button.active{background:#e2f3ff;border-color:#60b7e9;color:#075f99;font-weight:bold}
+.labelrow{display:flex;justify-content:space-between;gap:8px;align-items:center;margin-bottom:6px;font-size:13px}
+output{color:var(--blue);font-weight:bold;direction:ltr;white-space:nowrap}
+input[type=range]{width:100%;accent-color:var(--blue);cursor:pointer}
+.hint{font-size:11px;color:var(--muted);margin-top:4px}
+.actionrow{display:flex;gap:8px;justify-content:flex-end;margin-top:12px}.actionrow button{min-width:135px}.primary{background:#168bd5;color:#fff;border-color:#168bd5}
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin-bottom:13px}
+.metric{background:#fff;border:1px solid var(--line);border-radius:13px;padding:9px 12px;box-shadow:var(--shadow);min-width:0}
+.metric .k{font-size:11px;color:var(--muted)}.metric .v{font-size:20px;font-weight:bold;direction:ltr;text-align:right}.metric small{font-size:10px;color:var(--muted)}
+.roadstatus{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin:0 0 13px;padding:10px 13px;border-radius:13px;background:#edf8f3;border:1px solid #cdebdc;color:#176a4e;font-size:13px}
+.roadstatus.warning{background:#fff8e9;border-color:#f2dfb6;color:#92600e}.roadstatus.offroad{background:#fff0f0;border-color:#f2c7ca;color:#a62935}
+.statusdot{width:9px;height:9px;border-radius:50%;background:var(--green);display:inline-block;flex:none}
+.roadstatus.warning .statusdot{background:#d79a24}.roadstatus.offroad .statusdot{background:var(--red)}
+.triple{display:grid;grid-template-columns:1.08fr .82fr 1.1fr;gap:13px;align-items:stretch}
+.panelhead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;min-height:27px}
+.legend{font-size:11px;color:var(--muted);display:flex;gap:10px;flex-wrap:wrap}.dot{width:8px;height:8px;display:inline-block;border-radius:50%;margin-left:4px}
+.roadstage{height:390px;border:1px solid var(--line);border-radius:13px;overflow:hidden;background:#dfeeda;position:relative}
+#roadCanvas{display:block;width:100%;height:100%}
+.roadoverlay{position:absolute;top:10px;right:10px;left:10px;display:flex;justify-content:space-between;gap:8px;pointer-events:none}
+.roadoverlay span{background:#ffffffdf;border:1px solid #d7e2ec;border-radius:9px;padding:5px 8px;font-size:11px;color:#334d65}
+.wheelstage{min-height:330px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:linear-gradient(#f8fbff,#edf5fc);border:1px solid var(--line);border-radius:13px;padding:12px}
+.steeringwheel{width:min(100%,235px);aspect-ratio:1;touch-action:none;cursor:grab;user-select:none}.steeringwheel:active{cursor:grabbing}.steeringwheel svg{width:100%;height:100%;display:block}
+.wheelnote{text-align:center;color:var(--muted);font-size:12px}.wheeldeg{font-size:25px;font-weight:bold;color:var(--blue);direction:ltr}
+.chartstage{background:#fff;border:1px solid var(--line);border-radius:13px;padding:8px;height:390px;display:flex;flex-direction:column}
+canvas.graph{width:100%;height:100%;min-height:0;display:block}
+.chartlegend{display:flex;gap:12px;align-items:center;flex-wrap:wrap;font-size:11px;color:var(--muted);margin-top:5px}
+.info{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.infobox{font-size:12px;color:#536982;background:#f6faff;border:1px solid #e0eaf4;border-radius:12px;padding:10px}.infobox strong{color:#1d3c5b}
+.hidden{display:none}.foot{font-size:11px;color:var(--muted);margin:11px 2px 0}
+@media(max-width:1050px){.triple{grid-template-columns:1fr 1fr}.graphcard{grid-column:1/-1}.chartstage{height:300px}}
+@media(max-width:680px){.wrap{padding:11px}header{display:block}.pill{display:inline-block;margin-top:8px}.triple{grid-template-columns:1fr}.graphcard{grid-column:auto}.roadstage,.chartstage{height:310px}.metrics{grid-template-columns:1fr 1fr}.controlgrid{grid-template-columns:1fr}.actionrow button{flex:1;min-width:0}.info{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<main class="wrap">
+<header>
+ <div><h1>محاكي قيادة وتوجيه السيارة</h1><div class="sub">العربية بتتحرك على الطريق، لفّ الدركسيون وشوف مسارها واستجابة الموتور والرسم البياني في نفس اللحظة.</div></div>
+ <span class="pill">نسخة فاتحة · Driving Simulation</span>
+</header>
+
+<section class="card controls">
+ <div class="controlgrid">
+  <div>
+   <div class="labelrow"><strong>طريقة التشغيل</strong><output id="modeLabel">تحكم يدوي</output></div>
+   <div class="modebuttons"><button id="manualBtn" class="active">تحكم يدوي</button><button id="frequencyBtn">اختبار تردد</button></div>
+  </div>
+  <div id="angleControl">
+   <div class="labelrow"><label for="angle">زاوية الدركسيون</label><output id="angleOut">0°</output></div>
+   <input id="angle" type="range" min="-45" max="45" step="1" value="0">
+   <div class="hint">اسحب عجلة القيادة أو حرّك المؤشر. ابدأ بزاوية صغيرة.</div>
+  </div>
+  <div id="freqControl" class="hidden">
+   <div class="labelrow"><label for="freq">تردد حركة يمين / شمال</label><output id="freqOut">0.3 Hz</output></div>
+   <input id="freq" type="range" min="0.1" max="1.5" step="0.1" value="0.3">
+   <div class="hint">عدد الدورات الكاملة يمين وشمال في الثانية.</div>
+  </div>
+  <div id="ampControl" class="hidden">
+   <div class="labelrow"><label for="amp">أقصى زاوية للاختبار</label><output id="ampOut">10°</output></div>
+   <input id="amp" type="range" min="3" max="30" step="1" value="10">
+   <div class="hint">حجم حركة الدركسيون أثناء اختبار التردد.</div>
+  </div>
+  <div>
+   <div class="labelrow"><label for="tau">استجابة موتور التوجيه (ثابت الزمن)</label><output id="tauOut">0.25 s</output></div>
+   <input id="tau" type="range" min="0.05" max="0.8" step="0.05" value="0.25">
+   <div class="hint">قيمة أقل = موتور يستجيب أسرع في النموذج.</div>
+  </div>
+  <div>
+   <div class="labelrow"><label for="speed">سرعة السيارة</label><output id="speedOut">40 km/h</output></div>
+   <input id="speed" type="range" min="10" max="100" step="5" value="40">
+   <div class="hint">غيّر السرعة ولاحظ تأثير نفس زاوية الدركسيون على مسار العربية.</div>
+  </div>
+ </div>
+ <div class="actionrow"><button id="pauseBtn" class="primary">إيقاف السيارة</button><button id="resetBtn">إعادة ضبط</button></div>
+</section>
+
+<section class="metrics">
+ <div class="metric"><div class="k">سرعة السيارة</div><div class="v" id="speedStat">40</div><small>km/h</small></div>
+ <div class="metric"><div class="k">زاوية أمر الدركسيون</div><div class="v" id="cmdStat">0°</div><small>المطلوب</small></div>
+ <div class="metric"><div class="k">زاوية موتور التوجيه</div><div class="v" id="actualStat">0°</div><small>الفعلي</small></div>
+ <div class="metric"><div class="k">انحراف العربية عن منتصف الطريق</div><div class="v" id="offsetStat">0.0 m</div><small>إزاحة جانبية</small></div>
+</section>
+
+<div id="roadStatus" class="roadstatus"><span class="statusdot"></span><strong id="roadStatusTitle">داخل الطريق</strong><span id="roadStatusText">العربية في منتصف الحارة. جرّب تلف الدركسيون تدريجياً.</span></div>
+
+<section class="triple">
+ <article class="card">
+  <div class="panelhead"><h2>1. الطريق والعربية</h2><span class="pill">من أعلى · حركة مباشرة</span></div>
+  <div class="roadstage">
+   <canvas id="roadCanvas"></canvas>
+   <div class="roadoverlay"><span id="distanceLabel">المسافة: 0 m</span><span id="collisionLabel">اصطدامات: 0</span><span>8 حارات · طريق تجريبي</span></div>
+  </div>
+  <div class="hint">الطريق بيتحرك لتوضيح تقدم السيارة. لف الدركسيون لتغيير اتجاهها ومكانها داخل الحارات.</div>
+ </article>
+
+ <article class="card">
+  <div class="panelhead"><h2>2. عجلة القيادة</h2><span class="pill">اسحب بالماوس</span></div>
+  <div class="wheelstage">
+   <div class="steeringwheel" id="steeringWheel" title="اسحب عجلة القيادة لتدويرها">
+    <svg viewBox="0 0 240 240" aria-label="عجلة قيادة قابلة للسحب">
+     <g id="wheelRotate">
+      <circle cx="120" cy="120" r="99" fill="none" stroke="#253f59" stroke-width="17"/>
+      <circle cx="120" cy="120" r="82" fill="none" stroke="#91a8be" stroke-width="5"/>
+      <path d="M120 115 L120 203 M112 119 L47 166 M128 119 L193 166" stroke="#2b455f" stroke-width="19" stroke-linecap="round"/>
+      <circle cx="120" cy="119" r="27" fill="#168bd5" stroke="#d8efff" stroke-width="5"/>
+      <path d="M103 113 Q120 96 137 113" fill="none" stroke="#d9f1ff" stroke-width="5" stroke-linecap="round"/>
+     </g>
+    </svg>
+   </div>
+   <div class="wheeldeg" id="wheelDeg">0°</div>
+   <div class="wheelnote">اسحب عجلة القيادة يمين أو شمال.<br>العربية هتتحرك على الطريق تلقائياً.</div>
+  </div>
+ </article>
+
+ <article class="card graphcard">
+  <div class="panelhead"><h2>3. الرسم البياني</h2><span class="pill">زاوية مقابل الزمن</span></div>
+  <div class="chartstage"><canvas id="graphCanvas" class="graph"></canvas></div>
+  <div class="chartlegend"><span><i class="dot" style="background:#168bd5"></i>زاوية الدخل المطلوبة</span><span><i class="dot" style="background:#159b70"></i>زاوية الموتور الفعلية</span></div>
+  <div class="hint">قارن الخط الأزرق بالأخضر. كلما زاد الفرق، زاد تأخر الموتور عن أمر الدركسيون.</div>
+ </article>
+</section>
+
+<div class="info">
+ <div class="infobox"><strong>إيه اللي بيحرك العربية؟</strong> زاوية موتور التوجيه الفعلية تتحول إلى زاوية صغيرة للعجل الأمامي، ثم تغيّر اتجاه حركة السيارة حسب سرعتها.</div>
+ <div class="infobox"><strong>جرّب بنفسك:</strong> ثبّت زاوية الدركسيون، وغيّر سرعة السيارة. هتلاحظ إن نفس أمر التوجيه يعمل مساراً مختلفاً عند السرعات المختلفة.</div>
+</div>
+<div class="foot">نموذج تعليمي مبسّط للحركة الجانبية باستخدام نموذج دراجة (Bicycle Model) مع تأخير من الدرجة الأولى لموتور التوجيه. ليس محاكاة مركبة حقيقية أو نموذج سلامة معتمداً.</div>
+</main>
+
+<script>
+(()=>{
+const $=id=>document.getElementById(id);
+const s={
+ mode:'manual',paused:false,t:0,actual:0,cmd:0,last:performance.now(),
+ history:[],distance:0,lateral:0,heading:0,
+ speedKmh:40,lateralVelocity:0,yawRate:0,crashCount:0,
+ impactTimer:0,crashMessageTimer:0,collisionCooldown:0,
+ impactSide:1,carKickX:0,carKickY:0,impactRoll:0,particles:[]
+};
+const angle=$('angle'),freq=$('freq'),amp=$('amp'),tau=$('tau'),speed=$('speed');
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const fmt=(v,n=1)=>(v>0?'+':'')+v.toFixed(n);
+const wheelbase=2.7, steeringRatio=.08;
+const roadsideTypes=['tree','sign','lamp','bush','barrier','rock'];
+const roadsideObjects=[];
+for(let d=22,i=0;d<1600;d+=24,i++){
+ for(const side of [-1,1]){
+  roadsideObjects.push({distance:d+(side>0?5:0),side,type:roadsideTypes[(i+(side>0?2:0))%roadsideTypes.length],hit:false});
+ }
+}
+function resetRoadsideObjects(){roadsideObjects.forEach(o=>o.hit=false);}
+function spawnImpactParticles(side){
+ s.particles=[];
+ for(let i=0;i<22;i++){
+  s.particles.push({
+   x:side*17+(Math.random()-.5)*18,y:-25+(Math.random()-.5)*17,
+   vx:-side*(45+Math.random()*130)+(Math.random()-.5)*45,
+   vy:-85-Math.random()*145,life:.30+Math.random()*.42,
+   max:.72,size:2+Math.random()*5
+  });
+ }
+}
+function registerCollision(obj){
+ if(obj.hit||s.collisionCooldown>0)return;
+ obj.hit=true;
+ s.crashCount++;
+ s.impactTimer=.78;
+ s.crashMessageTimer=2.0;
+ s.collisionCooldown=1.0;
+ s.impactSide=obj.side;
+
+ // Impact severity depends on the vehicle's speed.
+ const impactSpeed=s.speedKmh/3.6;
+ const severity=clamp(impactSpeed/18,.35,1.65);
+
+ // Immediate speed loss plus a lateral impulse away from the struck roadside object.
+ s.speedKmh=Math.max(5,s.speedKmh*(1-.34-.10*severity));
+ s.lateralVelocity=-obj.side*(1.8+impactSpeed*.17);
+ s.yawRate-=obj.side*(.42+.30*severity);
+ s.heading=clamp(s.heading-obj.side*(.16+.10*severity),-1.25,1.25);
+
+ // The steering actuator gets a short mechanical kick, then naturally settles.
+ s.actual=clamp(s.actual-obj.side*(5+5*severity),-45,45);
+ s.carKickX=-obj.side*(8+8*severity);
+ s.carKickY=5+3*severity;
+ s.impactRoll=-obj.side*(.10+.08*severity);
+
+ spawnImpactParticles(obj.side);
+}
+function updateLabels(){
+ $('angleOut').textContent=fmt(+angle.value,0)+'°';
+ $('freqOut').textContent=(+freq.value).toFixed(1)+' Hz';
+ $('ampOut').textContent=amp.value+'°';
+ $('tauOut').textContent=(+tau.value).toFixed(2)+' s';
+ $('speedOut').textContent=speed.value+' km/h';
+}
+function setMode(mode){
+ s.mode=mode;s.t=0;s.history=[];
+ $('manualBtn').classList.toggle('active',mode==='manual');
+ $('frequencyBtn').classList.toggle('active',mode==='frequency');
+ $('angleControl').classList.toggle('hidden',mode!=='manual');
+ $('freqControl').classList.toggle('hidden',mode!=='frequency');
+ $('ampControl').classList.toggle('hidden',mode!=='frequency');
+ $('modeLabel').textContent=mode==='manual'?'تحكم يدوي':'اختبار تردد';
+ updateLabels();
+}
+$('manualBtn').addEventListener('click',()=>setMode('manual'));
+$('frequencyBtn').addEventListener('click',()=>setMode('frequency'));
+[angle,freq,amp,tau,speed].forEach(el=>el.addEventListener('input',updateLabels));
+$('pauseBtn').addEventListener('click',()=>{
+ s.paused=!s.paused;
+ $('pauseBtn').textContent=s.paused?'استكمال القيادة':'إيقاف السيارة';
+ s.last=performance.now();
+});
+$('resetBtn').addEventListener('click',()=>{
+ angle.value=0;freq.value=.3;amp.value=10;tau.value=.25;speed.value=40;
+ s.t=0;s.actual=0;s.cmd=0;s.distance=0;s.lateral=0;s.heading=0;s.history=[];
+ s.speedKmh=+speed.value;s.lateralVelocity=0;s.yawRate=0;s.crashCount=0;
+ s.impactTimer=0;s.crashMessageTimer=0;s.collisionCooldown=0;
+ s.carKickX=0;s.carKickY=0;s.impactRoll=0;s.particles=[];resetRoadsideObjects();
+ s.paused=false;$('pauseBtn').textContent='إيقاف السيارة';setMode('manual');updateLabels();
+});
+function updateRoadStatus(){
+ const abs=Math.abs(s.lateral), laneCenters=[-12.6,-9,-5.4,-1.8,1.8,5.4,9,12.6];
+ const laneError=Math.min(...laneCenters.map(c=>Math.abs(s.lateral-c)));
+ const el=$('roadStatus');
+ el.classList.remove('warning','offroad');
+ if(s.crashMessageTimer>0){
+  el.classList.add('offroad');
+  $('roadStatusTitle').textContent='خَبطة! حصل اصطدام بجسم على جانب الطريق';
+  $('roadStatusText').textContent='العربية اتخبطت، سرعتها قلت واتزقّت بعيد عن الجسم. راقب اهتزاز العربية والدركسيون.';
+ }else if(abs>15.45){
+  el.classList.add('offroad');$('roadStatusTitle').textContent='العربية خرجت من الطريق';
+  $('roadStatusText').textContent='قلّل زاوية التوجيه ووجّه العربية ناحية منتصف الطريق.';
+ }else if(laneError>1.45||abs>13.9){
+  el.classList.add('warning');$('roadStatusTitle').textContent='خلي بالك من خط الحارة';
+  $('roadStatusText').textContent='العربية قريبة من خط الحارة أو حافة الطريق.';
+ }else{
+  $('roadStatusTitle').textContent='داخل الطريق';
+  $('roadStatusText').textContent='العربية داخل إحدى الحارات. جرّب تغيير زاوية الدركسيون والسرعة.';
+ }
+}
+
+function prepareCanvas(canvas){
+ const dpr=Math.min(window.devicePixelRatio||1,2);
+ const width=Math.max(20,Math.round(canvas.clientWidth));
+ const height=Math.max(20,Math.round(canvas.clientHeight));
+ const pixelWidth=Math.round(width*dpr),pixelHeight=Math.round(height*dpr);
+ // Only resize the backing canvas when its actual display size changes.
+ if(canvas.width!==pixelWidth||canvas.height!==pixelHeight){
+  canvas.width=pixelWidth;
+  canvas.height=pixelHeight;
+ }
+ const ctx=canvas.getContext('2d');
+ ctx.setTransform(dpr,0,0,dpr,0,0);
+ return {ctx,w:width,h:height};
+}
+function drawRoadsideObject(ctx,obj,x,y,size){
+ const hit=obj.hit,side=obj.side;
+ ctx.save();ctx.translate(x,y);
+ // Shadow on the ground
+ ctx.fillStyle='rgba(24,43,58,.18)';ctx.beginPath();ctx.ellipse(3,size*.48,size*.58,size*.18,0,0,Math.PI*2);ctx.fill();
+ if(obj.type==='tree'){
+  if(hit)ctx.rotate(side*.95);
+  ctx.fillStyle='#795438';ctx.fillRect(-size*.11,-size*.10,size*.22,size*.68);
+  const g=ctx.createRadialGradient(-size*.18,-size*.32,2,0,-size*.2,size*.72);
+  g.addColorStop(0,'#8ccc77');g.addColorStop(1,'#287e4b');ctx.fillStyle=g;
+  for(const [dx,dy,r] of [[0,-.48,.43],[-.32,-.28,.34],[.31,-.27,.35],[0,-.08,.36]]){
+   ctx.beginPath();ctx.arc(dx*size,dy*size,r*size,0,Math.PI*2);ctx.fill();
+  }
+  ctx.strokeStyle='#b5e49a';ctx.lineWidth=2;ctx.beginPath();ctx.arc(-size*.13,-size*.43,size*.19,3.5,5.6);ctx.stroke();
+ }else if(obj.type==='sign'){
+  if(hit)ctx.rotate(side*.7);
+  ctx.fillStyle='#7d8993';ctx.fillRect(-size*.045,-size*.12,size*.09,size*.8);
+  ctx.fillStyle='#fff';ctx.strokeStyle='#d84d58';ctx.lineWidth=3;
+  ctx.beginPath();ctx.roundRect(-size*.43,-size*.65,size*.86,size*.58,5);ctx.fill();ctx.stroke();
+  ctx.fillStyle='#d84d58';ctx.font=`bold ${Math.max(12,size*.42)}px Arial`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('!',0,-size*.36);
+ }else if(obj.type==='lamp'){
+  if(hit)ctx.rotate(side*.85);
+  ctx.strokeStyle='#667887';ctx.lineWidth=Math.max(3,size*.11);ctx.lineCap='round';
+  ctx.beginPath();ctx.moveTo(0,size*.52);ctx.lineTo(0,-size*.57);ctx.lineTo(-size*.28,-size*.65);ctx.stroke();
+  ctx.fillStyle='#ffe9a6';ctx.beginPath();ctx.ellipse(-size*.30,-size*.65,size*.22,size*.10,0,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='rgba(255,220,130,.23)';ctx.beginPath();ctx.arc(-size*.3,-size*.6,size*.48,0,Math.PI*2);ctx.fill();
+ }else if(obj.type==='barrier'){
+  if(hit)ctx.rotate(side*.55);
+  ctx.fillStyle='#d6e0e8';ctx.fillRect(-size*.62,-size*.20,size*1.24,size*.48);
+  ctx.strokeStyle='#d9534f';ctx.lineWidth=size*.17;
+  for(let k=-2;k<=2;k++){ctx.beginPath();ctx.moveTo(k*size*.23,-size*.19);ctx.lineTo(k*size*.23+size*.24,size*.26);ctx.stroke();}
+  ctx.fillStyle='#7c8994';ctx.fillRect(-size*.53,size*.27,size*.12,size*.18);ctx.fillRect(size*.4,size*.27,size*.12,size*.18);
+ }else if(obj.type==='rock'){
+  ctx.fillStyle=hit?'#6e747a':'#8b969b';ctx.strokeStyle='#66747e';ctx.lineWidth=2;
+  ctx.beginPath();ctx.moveTo(-size*.5,size*.27);ctx.lineTo(-size*.35,-size*.18);ctx.lineTo(-size*.05,-size*.46);ctx.lineTo(size*.35,-size*.34);ctx.lineTo(size*.54,size*.18);ctx.lineTo(size*.35,size*.36);ctx.closePath();ctx.fill();ctx.stroke();
+  ctx.strokeStyle='#c9d0d3';ctx.beginPath();ctx.moveTo(-size*.24,-size*.13);ctx.lineTo(-size*.03,-size*.34);ctx.lineTo(size*.22,-size*.24);ctx.stroke();
+ }else{
+  ctx.fillStyle='#6ba66a';ctx.beginPath();ctx.arc(-size*.2,0,size*.31,0,Math.PI*2);ctx.arc(size*.15,-size*.12,size*.36,0,Math.PI*2);ctx.arc(size*.36,size*.05,size*.25,0,Math.PI*2);ctx.fill();
+ }
+ if(hit){
+  ctx.strokeStyle='rgba(211,65,65,.7)';ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,0,size*.68,-.8,2.1);ctx.stroke();
+ }
+ ctx.restore();
+}
+
+function drawRoad(){
+ const c=$('roadCanvas'),{ctx,w,h}=prepareCanvas(c);
+ ctx.clearRect(0,0,w,h);
+ const shake=s.impactTimer>0?Math.sin(s.t*110)*s.impactTimer*3.5:0;
+ ctx.save();ctx.translate(shake+s.carKickX*.28,Math.cos(s.t*90)*Math.abs(shake)*.22);
+ ctx.fillStyle='#dcebd5';ctx.fillRect(0,0,w,h);
+ // Grass texture
+ for(let i=0;i<22;i++){
+  const yy=((i*53+(s.distance*1.5)%53)%h);
+  const side=i%2===0?0:w-14;
+  ctx.fillStyle=i%2===0?'#c7dfbf':'#c4ddba';ctx.fillRect(side,yy,14,23);
+ }
+ const scale=Math.min(w/34.3,18),roadHalf=14.4*scale,center=w/2-s.lateral*scale,carY=h*.72;
+ // Asphalt and shoulders
+ ctx.fillStyle='#4c5966';ctx.fillRect(center-roadHalf,0,roadHalf*2,h);
+ ctx.fillStyle='#b8c4cc';ctx.fillRect(center-roadHalf-7,0,7,h);ctx.fillRect(center+roadHalf,0,7,h);
+ ctx.strokeStyle='#fff';ctx.lineWidth=3;ctx.setLineDash([]);
+ for(const x of [center-roadHalf+4,center+roadHalf-4]){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,h);ctx.stroke();}
+ // Lane markings
+ ctx.strokeStyle='#f7f3d8';ctx.lineWidth=2.5;ctx.setLineDash([22,19]);ctx.lineDashOffset=-(s.distance*scale*.7)%41;
+ for(const m of [-10.8,-7.2,-3.6,0,3.6,7.2,10.8]){const x=center+m*scale;ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,h);ctx.stroke();}
+ ctx.setLineDash([]);
+ // Scenic objects on both sides of the road, positioned in world distance.
+ const firstVisibleDistance=s.distance+(carY-h-55)/7.2;
+ const lastVisibleDistance=s.distance+(carY+55)/7.2;
+ for(const obj of roadsideObjects){
+  if(obj.distance<firstVisibleDistance)continue;
+  if(obj.distance>lastVisibleDistance)break;
+  const rel=obj.distance-s.distance;
+  const y=carY-rel*7.2;
+  const x=center+obj.side*15.7*scale;
+  if(x<-60||x>w+60)continue;
+  const size=Math.max(14,Math.min(30,scale*.82));
+  drawRoadsideObject(ctx,obj,x,y,size);
+ }
+ // Repeating roadside reflectors
+ for(let i=0;i<12;i++){
+  const y=((i*47+(s.distance*scale*.85)%47)%h);
+  ctx.fillStyle='#f8fbff';ctx.fillRect(center-roadHalf-18,y,7,18);ctx.fillRect(center+roadHalf+11,y,7,18);
+  ctx.fillStyle='#e35d5d';ctx.fillRect(center-roadHalf-18,y,7,5);ctx.fillRect(center+roadHalf+11,y,7,5);
+ }
+ // Car, kept near the bottom while the road and scenery move around it.
+ const cx=w/2,cy=carY;
+ ctx.save();
+ ctx.translate(cx+s.carKickX,cy+s.carKickY+Math.sin(s.impactTimer*46)*s.impactTimer*2.2);
+ ctx.rotate(s.heading*.72+s.impactRoll);
+ ctx.fillStyle='#172a4030';ctx.beginPath();ctx.roundRect(-19,-42,42,78,10);ctx.fill();
+ ctx.fillStyle='#1c2935';for(const x of [-21,15]){ctx.fillRect(x,-30,7,22);ctx.fillRect(x,17,7,22);}
+ ctx.fillStyle='#168bd5';ctx.strokeStyle='#0d5f98';ctx.lineWidth=2;
+ ctx.beginPath();ctx.roundRect(-16,-43,32,82,9);ctx.fill();ctx.stroke();
+ ctx.fillStyle='#c9efff';ctx.beginPath();ctx.roundRect(-12,-29,24,19,5);ctx.fill();
+ ctx.fillStyle='#b9e4f7';ctx.beginPath();ctx.roundRect(-11,13,22,15,4);ctx.fill();
+ ctx.fillStyle='#ffefad';ctx.fillRect(-13,-42,7,4);ctx.fillRect(6,-42,7,4);
+ ctx.restore();
+ ctx.fillStyle='#fff';ctx.font='11px Tahoma';ctx.textAlign='center';ctx.fillText('سيارتك',cx,cy+58);
+ // Impact debris and short visual feedback.
+ for(const p of s.particles){
+  const alpha=clamp(p.life/p.max,0,1);
+  ctx.globalAlpha=alpha;ctx.fillStyle=p.size>4?'#e6bd75':'#b5a18b';
+  ctx.beginPath();ctx.arc(cx+p.x,cy+p.y,p.size*alpha,0,Math.PI*2);ctx.fill();
+ }
+ ctx.globalAlpha=1;
+ if(s.impactTimer>0){
+  ctx.fillStyle=`rgba(255,255,255,${Math.min(.36,s.impactTimer*.38)})`;ctx.fillRect(0,0,w,h);
+  ctx.fillStyle='rgba(177,42,48,.94)';ctx.beginPath();ctx.roundRect(w/2-66,carY-95,132,34,10);ctx.fill();
+  ctx.fillStyle='#fff';ctx.font='bold 16px Tahoma';ctx.textAlign='center';ctx.fillText('⚠ خَبطة!',w/2,carY-73);
+  ctx.strokeStyle=`rgba(216,77,88,${Math.min(.95,s.impactTimer*1.25)})`;ctx.lineWidth=7;ctx.strokeRect(3,3,w-6,h-6);
+ }
+ ctx.fillStyle='#ffffffdd';ctx.fillRect(8,h-29,125,21);ctx.fillStyle='#36506a';ctx.font='10px Tahoma';ctx.textAlign='center';ctx.fillText('طريق تجريبي · 8 حارات',70,h-14);
+ ctx.restore();
+}
+function drawGraph(){
+ const c=$('graphCanvas'),{ctx,w,h}=prepareCanvas(c);
+ ctx.clearRect(0,0,w,h);
+ const L=42,R=9,T=12,B=26,pw=w-L-R,ph=h-T-B,range=50,win=8;
+ ctx.font='11px Tahoma';
+ for(let v=-40;v<=40;v+=20){
+  const y=T+(range-v)/(2*range)*ph;ctx.strokeStyle='#e5edf5';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(L,y);ctx.lineTo(w-R,y);ctx.stroke();
+  ctx.fillStyle='#6b7e93';ctx.textAlign='right';ctx.fillText(v+'°',L-5,y+4);
+ }
+ for(let i=0;i<=4;i++){
+  const x=L+i*pw/4;ctx.strokeStyle='#eff3f8';ctx.beginPath();ctx.moveTo(x,T);ctx.lineTo(x,h-B);ctx.stroke();
+  ctx.fillStyle='#75879a';ctx.textAlign='center';ctx.fillText((s.t-win+i*win/4).toFixed(1)+'s',x,h-7);
+ }
+ for(const [key,color] of [['cmd','#168bd5'],['actual','#159b70']]){
+  if(s.history.length<2)continue;
+  ctx.beginPath();ctx.strokeStyle=color;ctx.lineWidth=2.5;
+  s.history.forEach((p,i)=>{const x=L+(p.t-(s.t-win))/win*pw;const y=T+(range-clamp(p[key],-range,range))/(2*range)*ph;i?ctx.lineTo(x,y):ctx.moveTo(x,y);});
+  ctx.stroke();
+ }
+}
+function step(dt){
+ s.t+=dt;
+ s.cmd=s.mode==='manual'?+angle.value:(+amp.value)*Math.sin(2*Math.PI*(+freq.value)*s.t);
+
+ // Speed recovers smoothly after the collision instead of jumping back instantly.
+ const targetSpeed=+speed.value;
+ const recoveryRate=9; // km/h per second
+ s.speedKmh+=clamp(targetSpeed-s.speedKmh,-recoveryRate*dt,recoveryRate*dt);
+
+ // Steering actuator: first-order response.
+ s.actual+=(s.cmd-s.actual)*(1-Math.exp(-dt/(+tau.value)));
+
+ const oldDistance=s.distance;
+ const oldLateral=s.lateral;
+ const v=s.speedKmh/3.6;
+ const roadWheelAngle=(s.actual*steeringRatio)*Math.PI/180;
+ const desiredYawRate=(v/wheelbase)*Math.tan(roadWheelAngle);
+
+ // Small yaw inertia: the body does not instantly follow steering input.
+ const yawResponse=1-Math.exp(-dt/.20);
+ s.yawRate+=(desiredYawRate-s.yawRate)*yawResponse;
+ s.heading=clamp(s.heading+s.yawRate*dt,-1.25,1.25);
+
+ // Carry momentum from a roadside impact, with natural damping.
+ const lateralSpeed=v*Math.sin(s.heading)+s.lateralVelocity;
+ const newLateral=oldLateral+lateralSpeed*dt;
+ const newDistance=oldDistance+v*Math.cos(s.heading)*dt;
+ s.distance=newDistance;
+
+ // Check only objects crossed during this frame.
+ if(newDistance>oldDistance&&s.collisionCooldown<=0){
+  for(const obj of roadsideObjects){
+   if(obj.hit||obj.distance<oldDistance)continue;
+   if(obj.distance>newDistance)break;
+   const q=(obj.distance-oldDistance)/Math.max(1e-6,newDistance-oldDistance);
+   const lateralAtImpact=oldLateral+(newLateral-oldLateral)*q;
+   if(Math.abs(lateralAtImpact-obj.side*15.7)<1.85){
+    registerCollision(obj);
+    break;
+   }
+  }
+ }
+
+ s.lateral=newLateral;
+ s.lateralVelocity*=Math.exp(-dt/.85);
+ s.collisionCooldown=Math.max(0,s.collisionCooldown-dt);
+ s.impactTimer=Math.max(0,s.impactTimer-dt);
+ s.crashMessageTimer=Math.max(0,s.crashMessageTimer-dt);
+
+ // Smoothly settle the body and camera after the instant collision jolt.
+ const settle=Math.exp(-dt/.18);
+ s.carKickX*=settle;
+ s.carKickY*=settle;
+ s.impactRoll*=Math.exp(-dt/.25);
+
+ // Debris particles use simple ballistic motion.
+ for(const p of s.particles){
+  p.x+=p.vx*dt;
+  p.y+=p.vy*dt;
+  p.vy+=190*dt;
+  p.life-=dt;
+ }
+ s.particles=s.particles.filter(p=>p.life>0);
+
+ s.history.push({t:s.t,cmd:s.cmd,actual:s.actual});
+ while(s.history.length&&s.history[0].t<s.t-8)s.history.shift();
+}
+function frame(now){
+ const elapsed=Math.min(.05,Math.max(0,(now-s.last)/1000));s.last=now;
+ if(!s.paused)step(elapsed);
+ $('speedOut').textContent=speed.value+' km/h (المطلوبة)';
+ $('speedStat').textContent=s.speedKmh.toFixed(0);
+ $('collisionLabel').textContent='اصطدامات: '+s.crashCount;
+ $('cmdStat').textContent=fmt(s.cmd,1)+'°';
+ $('actualStat').textContent=fmt(s.actual,1)+'°';
+ $('offsetStat').textContent=fmt(s.lateral,1)+' m';
+ $('distanceLabel').textContent='المسافة: '+Math.floor(s.distance)+' m';
+ $('wheelRotate').setAttribute('transform',`rotate(${s.cmd} 120 120)`);
+ $('wheelDeg').textContent=fmt(s.cmd,0)+'°';
+ drawRoad();drawGraph();updateRoadStatus();
+ requestAnimationFrame(frame);
+}
+let dragging=false;const wheel=$('steeringWheel');
+function pointerAngle(e){
+ const r=wheel.getBoundingClientRect(),x=e.clientX-(r.left+r.width/2),y=e.clientY-(r.top+r.height/2);
+ const a=Math.atan2(x,-y)*180/Math.PI;
+ angle.value=Math.round(clamp(a,-45,45));updateLabels();
+}
+wheel.addEventListener('pointerdown',e=>{if(s.mode!=='manual')setMode('manual');dragging=true;wheel.setPointerCapture(e.pointerId);pointerAngle(e);});
+wheel.addEventListener('pointermove',e=>{if(dragging)pointerAngle(e);});
+wheel.addEventListener('pointerup',()=>dragging=false);wheel.addEventListener('pointercancel',()=>dragging=false);
+updateLabels();requestAnimationFrame(frame);window.addEventListener('resize',()=>{drawRoad();drawGraph();});
+})();
+</script>
+</body>
+</html>
